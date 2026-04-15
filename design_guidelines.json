@@ -1,0 +1,115 @@
+{
+  "theme": "LIGHT",
+  "archetype": "4 (Swiss & High-Contrast) tailored for Modern Mobile App",
+  "design_philosophy": "Clean, Gamified Mobile Web App for expense splitting (Taqseem/تقسيم). The visual language relies heavily on a vibrant primary blue gradient, soft white backgrounds, and clear semantic colors (red/green) for financial balances. Must strictly support RTL (Right-to-Left) layout for the Arabic language. The UI should feel like a native iOS/Android app running in the browser.",
+  "typography": {
+    "font_family": {
+      "heading": "'Tajawal', sans-serif",
+      "body": "'Tajawal', sans-serif"
+    },
+    "scale": {
+      "h1": "text-3xl font-bold tracking-tight",
+      "h2": "text-2xl font-bold tracking-tight",
+      "h3": "text-xl font-semibold",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm text-slate-500"
+    },
+    "instructions": "Import Google Font 'Tajawal'. Use 'dir=\"rtl\"' on the root HTML tag for Arabic support. All spacing/padding must use logical CSS properties (ps, pe, ms, me) or Tailwind's RTL utilities. Numbers can be displayed using standard digits but ensure the text alignment remains logical."
+  },
+  "colors": {
+    "brand_gradient": "bg-gradient-to-r from-blue-600 to-blue-400",
+    "brand_gradient_vertical": "bg-gradient-to-b from-blue-700 via-blue-600 to-blue-400",
+    "primary": {
+      "DEFAULT": "#2563EB",
+      "foreground": "#FFFFFF",
+      "hover": "#1D4ED8"
+    },
+    "background": {
+      "app": "#F8FAFC",
+      "card": "#FFFFFF"
+    },
+    "text": {
+      "main": "#0F172A",
+      "muted": "#64748B"
+    },
+    "semantic": {
+      "success": "#10B981",
+      "success_bg": "#D1FAE5",
+      "danger": "#EF4444",
+      "danger_bg": "#FEE2E2"
+    },
+    "border": "#E2E8F0"
+  },
+  "layout_and_spacing": {
+    "app_container": "max-w-md mx-auto h-[100dvh] overflow-y-auto bg-slate-50 relative flex flex-col sm:shadow-2xl sm:border sm:border-slate-200 sm:rounded-3xl sm:my-4",
+    "padding": "p-4 or p-6 for general screen padding",
+    "components": "gap-4 for lists and grids",
+    "alignment": "RTL-first. Align text to the right. Icons leading to the right.",
+    "border_radius": "rounded-2xl for cards, rounded-full for buttons and avatars"
+  },
+  "components": {
+    "buttons": {
+      "primary": "h-14 bg-gradient-to-r from-blue-600 to-blue-400 text-white rounded-full font-bold shadow-lg hover:shadow-xl hover:opacity-90 transition-all active:scale-[0.98] w-full flex items-center justify-center gap-2",
+      "secondary": "h-14 bg-white text-blue-600 border border-blue-100 rounded-full font-bold shadow-sm hover:bg-slate-50 transition-all active:scale-[0.98] w-full flex items-center justify-center gap-2",
+      "fab": "fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-xl flex items-center justify-center hover:bg-blue-700 active:scale-95 transition-all z-50"
+    },
+    "cards": "bg-white rounded-2xl shadow-sm border border-slate-100 p-4 active:bg-slate-50 transition-colors cursor-pointer",
+    "inputs": "h-14 w-full bg-slate-50 border border-slate-200 rounded-xl px-4 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all text-base",
+    "bottom_sheet_modal": "bg-white rounded-t-3xl shadow-2xl p-6 absolute bottom-0 w-full animate-in slide-in-from-bottom-full duration-300",
+    "splash_screen": "h-[100dvh] w-full bg-gradient-to-b from-blue-700 via-blue-600 to-blue-400 flex flex-col items-center justify-center text-white"
+  },
+  "media": {
+    "avatars": [
+      {
+        "url": "https://images.unsplash.com/photo-1770058428154-9eee8a6a1fbb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwzfHxmcmllbmRseSUyMHBlcnNvbiUyMHBvcnRyYWl0JTIwZmFjZXxlbnwwfHx8fDE3NzYyODE0ODV8MA&ixlib=rb-4.1.0&q=85",
+        "category": "user_avatar",
+        "description": "User profile avatar"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1597117753473-9a20330f5fb7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwyfHxmcmllbmRseSUyMHBlcnNvbiUyMHBvcnRyYWl0JTIwZmFjZXxlbnwwfHx8fDE3NzYyODE0ODV8MA&ixlib=rb-4.1.0&q=85",
+        "category": "friend_avatar_1",
+        "description": "Friend profile avatar 1"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1597117752855-72fe20be3b39?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwxfHxmcmllbmRseSUyMHBlcnNvbiUyMHBvcnRyYWl0JTIwZmFjZXxlbnwwfHx8fDE3NzYyODE0ODV8MA&ixlib=rb-4.1.0&q=85",
+        "category": "friend_avatar_2",
+        "description": "Friend profile avatar 2"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1758600587808-9e251cf34b94?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHw0fHxmcmllbmRseSUyMHBlcnNvbiUyMHBvcnRyYWl0JTIwZmFjZXxlbnwwfHx8fDE3NzYyODE0ODV8MA&ixlib=rb-4.1.0&q=85",
+        "category": "friend_avatar_3",
+        "description": "Friend profile avatar 3"
+      }
+    ],
+    "icons": "Use 'lucide-react'. Essential icons: GitBranch/Split (for logo), Receipt, Users, Wallet, Scan, Plus, ChevronRight (for RTL back arrow), CheckCircle."
+  },
+  "interactions_and_motion": {
+    "page_transitions": "Utilize framer-motion for page transitions. For RTL, screens enter from the left (x: -100%) and exit to the right.",
+    "list_animations": "Staggered fade-in and slide-up for expenses and group lists.",
+    "tactile_feedback": "All touch targets must have 'active:scale-[0.98]' and opacity shifts to feel responsive."
+  },
+  "accessibility": {
+    "contrast": "Ensure text over gradients meets APCA contrast standards. Use drop-shadow if needed.",
+    "touch_targets": "Minimum touch target size is 44x44px (h-11 w-11).",
+    "testing": "MANDATORY: All buttons, inputs, and list items must include 'data-testid' (e.g., 'data-testid=\"login-submit\"')."
+  },
+  "key_screens": [
+    "Splash Screen: Logo 'تقسيم' + gradient background",
+    "Onboarding: 3 steps explaining the value prop, 'التالي' (Next) and 'تخطي' (Skip)",
+    "Auth: Register / OTP verification with large number inputs",
+    "Home Dashboard: Financial summary card (تدين بـ / يدينون لك), Quick action grid, Recent expenses list",
+    "Group Details: Specific group balance, member avatars, expense feed",
+    "Add Expense: Amount, Description, Group Selector, Split logic selector (Equal, Custom, %)",
+    "Scan Receipt: UI with camera overlay mockup and glowing scan line",
+    "Settle Up: Modal to record a payment"
+  ],
+  "technical_instructions_to_main_agent": [
+    "Since this is a mobile web app, constrain the main app view using 'max-w-md mx-auto'. On desktop, it should look like a phone screen centered on the page.",
+    "Implement routing using React Router.",
+    "Wrap Shadcn components where necessary, but heavily customize them to remove the 'Vercel default' look. Increase border radiuses to 'rounded-2xl'.",
+    "Ensure the HTML document has 'dir=\"rtl\"' and 'lang=\"ar\"'.",
+    "Use standard JS files (.js/.jsx) as per the stack.",
+    "Mock all state using a context provider or local component state.",
+    "Make sure forms and inputs are highly styled as per the 'inputs' guideline."
+  ]
+}
