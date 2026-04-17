@@ -78,7 +78,8 @@ class ExpenseCreate(BaseModel):
     group_id: str
     description: str
     amount: float
-    paid_by: str
+    paid_by: Optional[str] = None
+    payers: Optional[List[Dict]] = None
     split_type: str
     split_details: List[Dict]
     date: Optional[str] = None
@@ -89,7 +90,8 @@ class Expense(BaseModel):
     group_id: str
     description: str
     amount: float
-    paid_by: str
+    paid_by: Optional[str] = None
+    payers: Optional[List[Dict]] = None
     split_type: str
     split_details: List[Dict]
     date: str
@@ -286,13 +288,30 @@ async def get_group(group_id: str, user: dict = Depends(get_current_user)):
         balances[member["id"]] = 0.0
     
     for expense in expenses:
-        paid_by = expense["paid_by"]
-        for split in expense["split_details"]:
-            user_id = split["user_id"]
-            amount = split["amount"]
-            if user_id != paid_by:
-                balances[paid_by] += amount
-                balances[user_id] -= amount
+        payers = expense.get("payers")
+        if payers:
+            for split in expense["split_details"]:
+                user_id = split["user_id"]
+                split_amount = split["amount"]
+                for payer in payers:
+                    payer_id = payer["user_id"]
+                    payer_share = payer["amount"] / expense["amount"]
+                    owed = split_amount * payer_share
+                    if user_id != payer_id:
+                        if payer_id in balances:
+                            balances[payer_id] += owed
+                        if user_id in balances:
+                            balances[user_id] -= owed
+        else:
+            paid_by = expense["paid_by"]
+            for split in expense["split_details"]:
+                user_id = split["user_id"]
+                amount = split["amount"]
+                if user_id != paid_by:
+                    if paid_by in balances:
+                        balances[paid_by] += amount
+                    if user_id in balances:
+                        balances[user_id] -= amount
     
     return {
         "group": group,
@@ -306,13 +325,20 @@ async def create_expense(data: ExpenseCreate, user: dict = Depends(get_current_u
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
     
+    payers = data.payers
+    if not payers and data.paid_by:
+        payers = [{"user_id": data.paid_by, "amount": data.amount}]
+    elif not payers:
+        payers = [{"user_id": user["id"], "amount": data.amount}]
+    
     expense_id = str(uuid.uuid4())
     expense_doc = {
         "id": expense_id,
         "group_id": data.group_id,
         "description": data.description,
         "amount": data.amount,
-        "paid_by": data.paid_by,
+        "paid_by": data.paid_by or (payers[0]["user_id"] if payers else user["id"]),
+        "payers": payers,
         "split_type": data.split_type,
         "split_details": data.split_details,
         "date": data.date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
@@ -393,12 +419,26 @@ async def get_dashboard_summary(user: dict = Depends(get_current_user)):
     owed_to_you = 0.0
     
     for expense in expenses:
-        paid_by = expense["paid_by"]
-        for split in expense["split_details"]:
-            if split["user_id"] == user["id"] and paid_by != user["id"]:
-                you_owe += split["amount"]
-            elif paid_by == user["id"] and split["user_id"] != user["id"]:
-                owed_to_you += split["amount"]
+        payers = expense.get("payers")
+        if payers:
+            for split in expense["split_details"]:
+                split_user = split["user_id"]
+                split_amount = split["amount"]
+                for payer in payers:
+                    payer_id = payer["user_id"]
+                    payer_share = payer["amount"] / expense["amount"]
+                    owed = split_amount * payer_share
+                    if split_user == user["id"] and payer_id != user["id"]:
+                        you_owe += owed
+                    elif payer_id == user["id"] and split_user != user["id"]:
+                        owed_to_you += owed
+        else:
+            paid_by = expense["paid_by"]
+            for split in expense["split_details"]:
+                if split["user_id"] == user["id"] and paid_by != user["id"]:
+                    you_owe += split["amount"]
+                elif paid_by == user["id"] and split["user_id"] != user["id"]:
+                    owed_to_you += split["amount"]
     
     recent = expenses[-10:] if len(expenses) > 10 else expenses
     recent.reverse()

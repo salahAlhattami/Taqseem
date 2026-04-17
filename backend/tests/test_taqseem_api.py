@@ -455,5 +455,280 @@ class TestUserSearch:
         print(f"✓ Search returned {len(data)} users")
 
 
+class TestAddMemberToGroup:
+    """NEW FEATURE: Add member to group via email search"""
+    
+    @pytest.fixture
+    def auth_token(self):
+        """Get auth token for authenticated requests"""
+        login_response = requests.post(f"{BASE_URL}/api/auth/login", json={
+            "email": "ahmed@test.com",
+            "password": "test123"
+        })
+        
+        if login_response.status_code == 200:
+            return login_response.json()["token"]
+        pytest.skip("Could not get auth token")
+    
+    def test_search_users_by_email(self, auth_token):
+        """Search for users by email to add to group"""
+        headers = {"Authorization": f"Bearer {auth_token}"}
+        
+        # Search for sara_test2
+        response = requests.get(f"{BASE_URL}/api/users/search?q=sara", headers=headers)
+        
+        assert response.status_code == 200, f"Search failed: {response.text}"
+        data = response.json()
+        
+        assert isinstance(data, list)
+        # Should find sara_test2@test.com
+        sara_found = any(u.get("email") == "sara_test2@test.com" for u in data)
+        print(f"✓ Search for 'sara' returned {len(data)} users, sara_test2 found: {sara_found}")
+    
+    def test_add_member_to_group(self, auth_token):
+        """Add a member to a group via email"""
+        headers = {"Authorization": f"Bearer {auth_token}"}
+        
+        # Create a new group for this test
+        group_response = requests.post(f"{BASE_URL}/api/groups", json={
+            "name": f"TEST_AddMember_{uuid.uuid4().hex[:6]}",
+            "icon": "👥",
+            "currency": "SAR"
+        }, headers=headers)
+        
+        assert group_response.status_code == 200
+        group_id = group_response.json()["id"]
+        
+        # Add sara_test2 to the group
+        add_response = requests.post(f"{BASE_URL}/api/groups/{group_id}/members", json={
+            "email": "sara_test2@test.com"
+        }, headers=headers)
+        
+        assert add_response.status_code == 200, f"Add member failed: {add_response.text}"
+        data = add_response.json()
+        
+        assert "member" in data
+        assert data["member"]["name"] == "سارة"
+        print(f"✓ Member added to group: {data['member']['name']}")
+        
+        # Verify member is in group
+        group_details = requests.get(f"{BASE_URL}/api/groups/{group_id}", headers=headers)
+        assert group_details.status_code == 200
+        members = group_details.json()["group"]["members"]
+        assert len(members) == 2, "Group should have 2 members now"
+        print(f"✓ Group now has {len(members)} members")
+    
+    def test_add_duplicate_member_fails(self, auth_token):
+        """Adding same member twice should fail"""
+        headers = {"Authorization": f"Bearer {auth_token}"}
+        
+        # Create a new group
+        group_response = requests.post(f"{BASE_URL}/api/groups", json={
+            "name": f"TEST_DupMember_{uuid.uuid4().hex[:6]}",
+            "icon": "👥",
+            "currency": "SAR"
+        }, headers=headers)
+        
+        assert group_response.status_code == 200
+        group_id = group_response.json()["id"]
+        
+        # Add sara_test2 first time
+        add_response1 = requests.post(f"{BASE_URL}/api/groups/{group_id}/members", json={
+            "email": "sara_test2@test.com"
+        }, headers=headers)
+        assert add_response1.status_code == 200
+        
+        # Try to add again - should fail
+        add_response2 = requests.post(f"{BASE_URL}/api/groups/{group_id}/members", json={
+            "email": "sara_test2@test.com"
+        }, headers=headers)
+        assert add_response2.status_code == 400, "Should reject duplicate member"
+        print("✓ Duplicate member correctly rejected")
+    
+    def test_add_nonexistent_user_fails(self, auth_token):
+        """Adding non-existent user should fail"""
+        headers = {"Authorization": f"Bearer {auth_token}"}
+        
+        # Create a new group
+        group_response = requests.post(f"{BASE_URL}/api/groups", json={
+            "name": f"TEST_NonExist_{uuid.uuid4().hex[:6]}",
+            "icon": "👥",
+            "currency": "SAR"
+        }, headers=headers)
+        
+        assert group_response.status_code == 200
+        group_id = group_response.json()["id"]
+        
+        # Try to add non-existent user
+        add_response = requests.post(f"{BASE_URL}/api/groups/{group_id}/members", json={
+            "email": "nonexistent@test.com"
+        }, headers=headers)
+        assert add_response.status_code == 404, "Should reject non-existent user"
+        print("✓ Non-existent user correctly rejected")
+
+
+class TestMultiPayerExpense:
+    """NEW FEATURE: Multi-payer expense creation and display"""
+    
+    @pytest.fixture
+    def auth_and_group_with_members(self):
+        """Get auth token and create a group with multiple members"""
+        # Login as ahmed
+        login_response = requests.post(f"{BASE_URL}/api/auth/login", json={
+            "email": "ahmed@test.com",
+            "password": "test123"
+        })
+        
+        if login_response.status_code != 200:
+            pytest.skip("Could not login")
+        
+        token = login_response.json()["token"]
+        user_id = login_response.json()["user"]["id"]
+        headers = {"Authorization": f"Bearer {token}"}
+        
+        # Create group
+        group_response = requests.post(f"{BASE_URL}/api/groups", json={
+            "name": f"TEST_MultiPayer_{uuid.uuid4().hex[:6]}",
+            "icon": "🍽️",
+            "currency": "SAR"
+        }, headers=headers)
+        
+        assert group_response.status_code == 200
+        group = group_response.json()
+        
+        # Add sara_test2 to the group
+        add_response = requests.post(f"{BASE_URL}/api/groups/{group['id']}/members", json={
+            "email": "sara_test2@test.com"
+        }, headers=headers)
+        
+        if add_response.status_code != 200:
+            pytest.skip("Could not add member to group")
+        
+        sara_id = add_response.json()["member"]["id"]
+        
+        return {
+            "token": token,
+            "user_id": user_id,
+            "sara_id": sara_id,
+            "group": group,
+            "headers": headers
+        }
+    
+    def test_create_multi_payer_expense(self, auth_and_group_with_members):
+        """Create expense with multiple payers"""
+        headers = auth_and_group_with_members["headers"]
+        group = auth_and_group_with_members["group"]
+        user_id = auth_and_group_with_members["user_id"]
+        sara_id = auth_and_group_with_members["sara_id"]
+        
+        # Create expense with both ahmed and sara as payers
+        payload = {
+            "group_id": group["id"],
+            "description": "TEST_MultiPayer_Dinner",
+            "amount": 200.0,
+            "payers": [
+                {"user_id": user_id, "amount": 100.0},
+                {"user_id": sara_id, "amount": 100.0}
+            ],
+            "paid_by": user_id,
+            "split_type": "equal",
+            "split_details": [
+                {"user_id": user_id, "amount": 100.0},
+                {"user_id": sara_id, "amount": 100.0}
+            ]
+        }
+        
+        response = requests.post(f"{BASE_URL}/api/expenses", json=payload, headers=headers)
+        
+        assert response.status_code == 200, f"Create multi-payer expense failed: {response.text}"
+        data = response.json()
+        
+        assert "id" in data
+        assert data["description"] == "TEST_MultiPayer_Dinner"
+        assert data["amount"] == 200.0
+        assert "payers" in data
+        assert len(data["payers"]) == 2, "Should have 2 payers"
+        print(f"✓ Multi-payer expense created: {data['description']} with {len(data['payers'])} payers")
+        return data
+    
+    def test_multi_payer_expense_in_group_details(self, auth_and_group_with_members):
+        """Verify multi-payer expense shows correctly in group details"""
+        headers = auth_and_group_with_members["headers"]
+        group = auth_and_group_with_members["group"]
+        user_id = auth_and_group_with_members["user_id"]
+        sara_id = auth_and_group_with_members["sara_id"]
+        
+        # Create multi-payer expense
+        payload = {
+            "group_id": group["id"],
+            "description": "TEST_GroupDetails_MultiPayer",
+            "amount": 300.0,
+            "payers": [
+                {"user_id": user_id, "amount": 200.0},
+                {"user_id": sara_id, "amount": 100.0}
+            ],
+            "paid_by": user_id,
+            "split_type": "equal",
+            "split_details": [
+                {"user_id": user_id, "amount": 150.0},
+                {"user_id": sara_id, "amount": 150.0}
+            ]
+        }
+        
+        create_response = requests.post(f"{BASE_URL}/api/expenses", json=payload, headers=headers)
+        assert create_response.status_code == 200
+        
+        # Get group details
+        details_response = requests.get(f"{BASE_URL}/api/groups/{group['id']}", headers=headers)
+        assert details_response.status_code == 200
+        
+        data = details_response.json()
+        expenses = data["expenses"]
+        
+        # Find our expense
+        multi_payer_expense = next((e for e in expenses if e["description"] == "TEST_GroupDetails_MultiPayer"), None)
+        assert multi_payer_expense is not None, "Multi-payer expense not found in group details"
+        assert "payers" in multi_payer_expense
+        assert len(multi_payer_expense["payers"]) == 2
+        print(f"✓ Multi-payer expense found in group details with {len(multi_payer_expense['payers'])} payers")
+    
+    def test_custom_split_expense(self, auth_and_group_with_members):
+        """Create expense with custom split amounts"""
+        headers = auth_and_group_with_members["headers"]
+        group = auth_and_group_with_members["group"]
+        user_id = auth_and_group_with_members["user_id"]
+        sara_id = auth_and_group_with_members["sara_id"]
+        
+        # Create expense with custom split (not equal)
+        payload = {
+            "group_id": group["id"],
+            "description": "TEST_CustomSplit",
+            "amount": 150.0,
+            "payers": [{"user_id": user_id, "amount": 150.0}],
+            "paid_by": user_id,
+            "split_type": "custom",
+            "split_details": [
+                {"user_id": user_id, "amount": 50.0},
+                {"user_id": sara_id, "amount": 100.0}
+            ]
+        }
+        
+        response = requests.post(f"{BASE_URL}/api/expenses", json=payload, headers=headers)
+        
+        assert response.status_code == 200, f"Create custom split expense failed: {response.text}"
+        data = response.json()
+        
+        assert data["split_type"] == "custom"
+        assert len(data["split_details"]) == 2
+        
+        # Verify split amounts
+        ahmed_split = next((s for s in data["split_details"] if s["user_id"] == user_id), None)
+        sara_split = next((s for s in data["split_details"] if s["user_id"] == sara_id), None)
+        
+        assert ahmed_split["amount"] == 50.0
+        assert sara_split["amount"] == 100.0
+        print(f"✓ Custom split expense created: Ahmed owes 50, Sara owes 100")
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "--tb=short"])
