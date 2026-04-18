@@ -1,43 +1,40 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Home, Users, BarChart3, User } from 'lucide-react';
+import { Home, Users, BarChart3, User, Clock } from 'lucide-react';
 
 const Reports = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="max-w-md mx-auto h-[100dvh] bg-slate-50 flex flex-col" data-testid="reports-screen">
-      <div className="brand-gradient p-6">
-        <h1 className="text-2xl font-bold text-white">التقارير</h1>
+    <div className="max-w-md mx-auto h-[100dvh] flex flex-col sm:shadow-2xl overflow-hidden" style={{ background: '#f1f5fb' }} data-testid="reports-screen">
+      <div className="relative p-5 pb-6" style={{ background: 'linear-gradient(160deg, #0f2137 0%, #1e3a5f 100%)' }}>
+        <h1 className="text-xl font-bold text-white anim-fade-up">التقارير</h1>
       </div>
       
       <div className="flex-1 flex items-center justify-center p-6">
-        <div className="text-center">
-          <div className="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4">
-            <BarChart3 size={48} className="text-blue-600" />
+        <div className="text-center anim-fade-scale">
+          <div className="w-24 h-24 rounded-3xl mx-auto mb-5 flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #dbeafe, #ede9fe)' }}>
+            <Clock size={44} className="text-blue-500" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">قريباً</h2>
-          <p className="text-slate-600">ستتوفر التقارير التفصيلية قريباً</p>
+          <h2 className="text-2xl font-bold text-slate-800 mb-2">قريباً</h2>
+          <p className="text-slate-400 text-sm max-w-[200px] mx-auto leading-relaxed">ستتوفر التقارير التفصيلية والرسوم البيانية قريباً</p>
         </div>
       </div>
       
-      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 px-6 py-3 flex justify-around" data-testid="bottom-nav">
-        <button onClick={() => navigate('/home')} className="flex flex-col items-center gap-1 text-slate-400" data-testid="nav-home">
-          <Home size={24} />
-          <span className="text-xs">الرئيسية</span>
-        </button>
-        <button className="flex flex-col items-center gap-1 text-slate-400" data-testid="nav-groups">
-          <Users size={24} />
-          <span className="text-xs">مجموعاتي</span>
-        </button>
-        <button className="flex flex-col items-center gap-1 text-blue-600" data-testid="nav-reports">
-          <BarChart3 size={24} />
-          <span className="text-xs font-semibold">التقارير</span>
-        </button>
-        <button onClick={() => navigate('/account')} className="flex flex-col items-center gap-1 text-slate-400" data-testid="nav-account">
-          <User size={24} />
-          <span className="text-xs">حسابي</span>
-        </button>
+      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bottom-nav px-2 py-2 flex justify-around z-40" data-testid="bottom-nav">
+        {[
+          { icon: Home, label: 'الرئيسية', active: false, path: '/home', testId: 'nav-home' },
+          { icon: Users, label: 'مجموعاتي', active: false, path: '/groups/new', testId: 'nav-groups' },
+          { icon: BarChart3, label: 'التقارير', active: true, path: '/reports', testId: 'nav-reports' },
+          { icon: User, label: 'حسابي', active: false, path: '/account', testId: 'nav-account' },
+        ].map(({ icon: Icon, label, active, path, testId }) => (
+          <button key={testId} onClick={() => !active && navigate(path)}
+            className={`flex flex-col items-center gap-0.5 py-2 px-4 rounded-2xl transition-all ${active ? 'bg-blue-50' : ''}`}
+            data-testid={testId}>
+            <Icon size={22} className={`nav-icon ${active ? 'text-blue-600' : 'text-slate-400'}`} />
+            <span className={`text-[10px] font-semibold ${active ? 'text-blue-600' : 'text-slate-400'}`}>{label}</span>
+          </button>
+        ))}
       </nav>
     </div>
   );
